@@ -1,0 +1,82 @@
+# CTM Prover V2 — Configuration with architectural improvements
+#
+# V2 adds:
+#   1. Transformer-XL segment recurrence in FeatureEncoder
+#   2. Universal Transformer cross-tick residual connections
+#   3. GRU gating for deeper tick loops
+
+model:
+  # --- CTM Architecture (V2 extended) ---
+  D: 256                # number of neurons
+  d_hidden: 64          # NLM hidden dimension
+  M: 8                  # history window
+  T_max: 64             # maximum ticks per proof attempt
+  D_out: 64             # output synchronization neuron pairs
+  D_action: 32          # action query neuron pairs
+
+  # --- NLM ---
+  nlm_type: "deep"
+  nlm_dropout: 0.0
+
+  # --- Synapse ---
+  synapse_depth: 1
+  d_input: 128
+
+  # --- Attention ---
+  n_heads: 4
+  d_attn: 128
+  attn_dropout: 0.1
+
+  # --- Feature Encoder ---
+  d_model: 128
+  vocab_size: 8192       # BPE tokenizer vocab size
+  max_seq_len: 512
+  encoder_layers: 2
+
+  # --- Synch Matrix ---
+  sync_decay_init: 0.9
+  sync_strategy: "random_pairing"
+
+  # --- Adaptive Stop ---
+  use_adaptive_stop: true
+  conf_threshold: 0.9
+
+  # --- Training defaults ---
+  lr: 0.0001
+  batch_size: 16
+  weight_decay: 0.00001
+  grad_clip: 1.0
+
+  # --- V2 Specific Features ---
+  use_segment_recurrence: true    # Transformer-XL segment recurrence
+  segment_cache_size: 2           # cache 2 past segments
+  use_universal_residual: true    # cross-tick residual connections
+  use_gru_gate: true              # GRU update gate for residuals
+  gru_gate_dim: 64                # GRU gate hidden dimension
+
+tokenizer:
+  max_seq_len: 512
+
+training:
+  lr: 0.0001
+  batch_size: 16
+  n_epochs: 200                  # extended training
+  weight_decay: 0.00001
+  grad_clip: 1.0
+  num_synthetic: 2000            # larger dataset
+  data_source: "synthetic"
+
+loss:
+  lambda_conf: 1.0      # weight for confidence head BCE
+  ce_weight: 1.0        # cross-entropy weight
+  ignore_index: -100    # ignore index for padding
+
+paths:
+  data_dir: "data/"
+  checkpoint_dir: "checkpoints/v2/"
+  log_dir: "logs/"
+  lean_home: null
+
+server:
+  host: ""
+  port: 22

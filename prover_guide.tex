@@ -1,0 +1,1123 @@
+\documentclass[11pt,a4paper]{article}
+
+% ---- Packages ----
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{bm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{geometry}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{xcolor}
+
+\geometry{margin=1in}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!70!black,
+  urlcolor=blue!70!black,
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Building a Specialized Formal Theorem Prover}
+\fancyhead[R]{\small Angriffskrieg}
+\fancyfoot[C]{\thepage}
+
+\title{\textbf{Building a CTM-Based Specialized Formal Theorem Prover}\\[6pt]
+\large A C/C++-First Multi-Language Action Guide\\
+for Training \& Constraining Continuous Thought Machines\\
+with Modal, Temporal, and Causal Logic Losses}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+
+% ============================================================
+\section{Strategic Overview}
+% ============================================================
+
+\subsection{Core Thesis}
+
+\textbf{Can we build a C/C++-native CTM model -- leveraging its internal temporal dimension for step-by-step proof reasoning -- that sacrifices natural language fluency to become exceptionally efficient at formal theorem proving?}
+
+This guide describes a multi-language pipeline for constructing a Continuous Thought Machine (CTM) prover model with a C/C++ computational core.
+
+\subsection{What is a Continuous Thought Machine (CTM)?}
+
+CTM is a novel neural network architecture by Sakana AI (NeurIPS 2025 spotlight, arXiv:2505.05522) that fundamentally rethinks how neural networks process information. It has three core innovations:
+
+\begin{enumerate}[nosep]
+  \item \textbf{Neuron-Level Models (NLMs)}: Each neuron is not a static activation function (ReLU) but a small private MLP with its own weights, processing a history of past inputs. This gives every neuron a ``memory'' and complex internal dynamics.
+  \item \textbf{Synchronization as Latent Representation}: The model's internal state is \emph{not} the activation vector at a single moment. Instead, it is the pairwise temporal correlation (synchronization matrix) between neurons over time -- encoding information in \emph{when} neurons fire together.
+  \item \textbf{Internal Temporal Dimension}: CTM has an internal ``thinking'' time axis, decoupled from input data. It can take multiple internal ticks ($T$) to process any input -- more ticks for hard problems, fewer for easy ones (adaptive compute).
+\end{enumerate}
+
+\subsection{Why CTM for Formal Theorem Proving?}
+
+CTM's architecture has natural affinities with proof search:
+
+\begin{itemize}[nosep]
+  \item \textbf{Internal time dimension = proof steps}: The internal temporal axis maps directly to the sequential nature of formal proofs. Each internal tick can correspond to one tactic application, with the synchronization matrix encoding the ``state'' of the proof.
+  \item \textbf{Adaptive compute = proof length}: Short proofs use few ticks; long proofs (induction, case analysis) use more. The model learns to allocate compute proportional to proof complexity.
+  \item \textbf{Synchronization as proof state}: The pairwise neuron synchronization matrix is a rich, dynamic representation that encodes how different logical concepts (hypotheses, goals, types) interact over the course of a proof.
+  \item \textbf{Interpretability}: CTM's internal dynamics are observable -- you can watch the synchronization patterns evolve as the proof progresses, potentially providing insight into the model's reasoning.
+  \item \textbf{Asynchronous to data}: CTM reasons identically about static theorem statements and sequential proof steps -- a clean match for the formal proof domain.
+\end{itemize}
+
+\subsection{Current CTM Limitations and Project Risks}
+
+\begin{itemize}[nosep]
+  \item \textbf{Early Stage}: CTM was published May 2025. No LLM-scale CTM has been trained. No prover model exists. This is research frontier work.
+  \item \textbf{No C++ Implementation}: The only CTM code is Python/PyTorch (SakanaAI/continuous-thought-machines, 1.9K stars, Apache 2.0). C++ GGML/LibTorch kernels for NLMs and synchronization matrices must be implemented from scratch.
+  \item \textbf{Accuracy Gap}: Current CTM does not yet match SOTA Transformers on standard benchmarks -- expect a significant development curve.
+  \item \textbf{Computational Cost}: NLMs mean each neuron has its own MLP weights (d\_hidden $\times$ M parameters per neuron). For LLM-scale models, this requires novel optimization strategies.
+\end{itemize}
+
+\subsection{Roadmap}
+
+\begin{enumerate}[nosep]
+  \item CTM primer: understand the architecture, reproduce small-scale experiments
+  \item C/C++ CTM kernel implementation: NLMs, synchronization matrix, cross-attention in GGML
+  \item Lean 4 C FFI integration: native verification
+  \item Small-scale CTM prover: train on MiniF2F subdomain (algebra/number theory)
+  \item Custom logic-constrained losses in CTM's synchronization space
+  \item Scale up: distill from Transformer teacher or scale CTM parameters
+  \item Advanced: adaptive compute for proof search, zero-NL training
+\end{enumerate}
+
+\subsection{Why C/C++ as the Foundation?}
+
+\begin{itemize}[nosep]
+  \item \textbf{Training without Python GIL}: llama.cpp's QLoRA+GRPO mode (2026) runs full RL training loops natively in C++, with Python only providing reward scoring via IPC.
+  \item \textbf{GGML's optimized kernels}: The GGML tensor library provides CUDA/Metal/Vulkan backends for training operations---3--5$\times$ faster than PyTorch eager mode for quantized models.
+  \item \textbf{Lean 4 is C++}: The Lean kernel itself is implemented in C++. A C++ prover can call Lean's verification routines directly through `lean.h` without subprocess overhead.
+  \item \textbf{No Python dependency at inference}: The final model runs as a single self-contained binary --- critical for integration into proof assistant workflows.
+  \item \textbf{Multi-language architecture}: Python handles what it does best (HuggingFace Hub, data wrangling). C/C++ handles what it does best (high-throughput training, Lean FFI, memory control). They communicate through well-defined IPC boundaries.
+\end{itemize}
+
+\subsection{Distillation Is Proven}
+
+\begin{itemize}[nosep]
+  \item Goedel-Prover-V2-8B ($84.6\%$ MiniF2F@32) already exceeds DeepSeek-Prover-V2-671B ($82.4\%$) at $80\times$ smaller scale.
+  \item Logic-constrained losses have technical precedent: differentiable temporal logic (DeepLTL, DTL, GradSTL), differentiable modal logic (MLNNs, torchmodal), and Pearl-constrained neural training (NCMs, IIT).
+  \item Lean 4's proof checker gives binary, unbiased reward signals---no human annotation needed.
+  \item llama.cpp now supports full GRPO training loops with IPC reward scoring (Phase 3, 2026).
+\end{itemize}
+
+\subsection{Roadmap}
+
+\begin{enumerate}[nosep]
+  \item C/C++ ML infrastructure: LibTorch, GGML/llama.cpp, autograd backends
+  \item Multi-language bridge \& Lean 4 C FFI integration
+  \item Distillation pipeline: teacher model $\to$ GGUF conversion $\to$ C++ training
+  \item Custom logic-constrained losses in C++ autograd
+  \item Training loop \& evaluation on MiniF2F, ProofNet, PutnamBench
+  \item Rust consideration \& alternative language paths
+  \item Advanced directions: subgoal decomposition, tree search, zero-NL training
+\end{enumerate}
+
+
+% ============================================================
+\section{CTM Architecture Primer}
+% ============================================================
+
+\subsection{Mathematical Formulation}
+
+Let there be $D$ neurons. Each neuron $d \in \{1, \dots, D\}$ has a private \textbf{Neuron-Level Model} (NLM) $g_{\theta_d}$, a depth-1 MLP of width $d_{\text{hidden}}$:
+
+\begin{align}
+  \mathbf{p}_d^t = g_{\theta_d}(\mathbf{A}_d^t) \label{eq:nlm}
+\end{align}
+
+where $\mathbf{A}_d^t \in \mathbb{R}^{M}$ is the history of the last $M$ pre-activations for neuron $d$ at internal tick $t$, and $\mathbf{p}_d^t$ is the post-activation.
+
+\textbf{Pre-activations} come from the synapse model (a learned linear transformation over all neurons):
+
+\begin{align}
+  \mathbf{z}^t = W_{\text{syn}} \cdot \text{concat}(\mathbf{p}^{t-1}, \mathbf{x}_{\text{attn}}^t) \label{eq:preact}
+\end{align}
+
+where $\mathbf{x}_{\text{attn}}^t$ is cross-attention output over the input data.
+
+\textbf{Synchronization Matrix}: The core representation of CTM -- pairwise temporal correlation of neuron activity:
+
+\begin{align}
+  S_{ij}^t = \sum_{\tau = t-H}^{t} \mathbf{p}_i^\tau \cdot \mathbf{p}_j^\tau \label{eq:sync}
+\end{align}
+
+Neuron pairs $(i, j)$ with the highest synchronization values are selected as the latent representation for output and attention modulation. This is computed recursively for efficiency (see paper Appendix K).
+
+\textbf{Output projection}:
+\begin{align}
+  \hat{y}^t = W_{\text{out}} \cdot \text{flatten}(\text{topK}(S^t)) \label{eq:output}
+\end{align}
+
+\subsection{Pseudocode}
+
+\begin{verbatim}
+# CTM core loop (simplified)
+for t in 1..T:                           # internal ticks
+    z[t] = synapse(p[t-1], attn_out[t])  # pre-activations
+    for each neuron d in 1..D:
+        A[d] = history(z[d], past M)     # pre-activation history
+        p[d] = NLM[d](A[d])              # neuron-level model
+    S[t] = synchronization(p, past H)    # pairwise correlation
+    attn_out[t+1] = cross_attn(data, S[t])
+    output[t] = projection(topK(S[t]))
+    if early_stop(output[t]): break      # adaptive compute
+\end{verbatim}
+
+\subsection{Key Parameters}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+Symbol & Meaning & Typical Value \\
+\midrule
+$D$ & Number of neurons & 128--1024 \\
+$d_{\text{hidden}}$ & NLM hidden width & 64--256 \\
+$M$ & Pre-activation history length & 8--32 \\
+$H$ & Synchronization history length & 16--64 \\
+$T$ & Maximum internal ticks & 8--128 (adaptive) \\
+$K$ & Top-K neuron pairs for representation & 16--64 \\
+\bottomrule
+\end{tabular}
+\caption{CTM hyperparameters. Note: these are from the paper's small-scale experiments (ImageNet, mazes). LLM-scale CTM parameters are unknown territory.}
+\end{table}
+
+
+% ============================================================
+\section{Phase 1: C/C++ CTM Infrastructure}
+% ============================================================
+
+\subsection{CTM Implementation Status}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Component & Python (Sakana) & C++ (GGML) & C++ (LibTorch) & Rust (Burn/Candle) \\
+\midrule
+Core CTM loop & $\checkmark$ ctm.py & $\times$ & $\times$ & $\times$ \\
+NLMs (per-neuron MLPs) & $\checkmark$ modules.py & $\times$ -- needs GGML kernel & $\checkmark$ (torch::nn) & $\times$ \\
+Synchronization matrix & $\checkmark$ utils.py & $\times$ -- needs GGML kernel & $\checkmark$ & $\times$ \\
+Cross-attention & $\checkmark$ (PyTorch) & $\checkmark$ (existing) & $\checkmark$ (existing) & $\checkmark$ \\
+Adaptive compute (early stop) & $\checkmark$ & $\times$ & $\times$ & $\times$ \\
+Training loop & $\checkmark$ & $\times$ -- needs opt. extension & $\checkmark$ & $\times$ \\
+\bottomrule
+\end{tabular}
+\caption{CTM implementation matrix. \textbf{No C++ CTM implementation exists as of May 2026.} All checkmarks in the C++ columns are feasibility assessments, not existing code. The GGML column indicates what would need new kernel implementations.}
+\end{table}
+
+\subsection{Multi-Language Architecture (CTM-Adapted)}
+
+The same principle applies: Python for what it does best, C/C++ for the CTM training core.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+Layer & Language & CTM-Specific Notes \\
+\midrule
+CTM prototyping \& research & Python (Sakana repo) & Reproduce paper results first \\
+CTM model design & Python (ctm.py as reference) & Understand NLM + sync architecture \\
+\textbf{CTM training core} & \textbf{C++ (new GGML kernels)} & \textbf{NLM forward/backward, sync matrix, adaptive stop} \\
+\textbf{Lean 4 verification} & \textbf{C++ (lean.h FFI)} & \textbf{Zero overhead per proof check} \\
+Proof data pipeline & Python + C++ & Auto-formalization, data prep \\
+Reward scoring & Python (IPC) & Lean verifier wrapper \\
+Training orchestration & Python (IPC) & Sends theorems, receives metrics \\
+\bottomrule
+\end{tabular}
+\caption{Multi-language architecture for CTM prover. The critical new C++ work is GGML kernels for NLMs and synchronization matrix computation.}
+\end{table}
+
+\subsection{Phase 1a: Reproduce CTM Paper Results (Python)}
+
+\begin{verbatim}
+# Clone Sakana AI's reference implementation
+git clone https://github.com/SakanaAI/continuous-thought-machines
+cd continuous-thought-machines
+conda create --name=ctm python=3.12
+conda activate ctm
+pip install -r requirements.txt
+
+# Reproduce a small task to verify understanding
+python -m tasks.sort.train       # Sorting task
+python -m tasks.mazes.train      # Maze solving (most relevant to proof search)
+\end{verbatim}
+
+\textbf{Checkpoint 1a}: Successfully reproduce paper results on maze solving and sorting. Understand the CTM core loop in ctm.py and modules.py.
+
+\subsection{Phase 1b: C++ CTM Kernel Implementation (GGML)}
+
+The critical new GGML kernels needed:
+
+\begin{verbatim}
+// New GGML operations for CTM:
+ggml_nlm_forward(ctx, preact_history, nlm_weights)    // NLM forward
+ggml_nlm_backward(ctx, grad_output, preact_history)    // NLM backward
+ggml_sync_matrix(ctx, postact_history, H)              // Synchronization matrix
+ggml_sync_matrix_backward(ctx, grad_sync, postact)     // Sync matrix backward
+ggml_topk_pairs(ctx, sync_matrix, K)                  // Top-K neuron pair selection
+ggml_adaptive_stop(ctx, output_logits, threshold)     // Early stopping gate
+\end{verbatim}
+
+\textbf{Key implementation challenge}: Each NLM has private weights ($D \times d_{\text{hidden}} \times (M+1)$ parameters for the NLM layer alone). For $D = 1024$ neurons and $d_{\text{hidden}} = 128$, this is $\sim$131K NLM parameters -- on top of the synapse model and attention. GGML's tensor allocation must be extended for per-neuron parameter groups.
+
+\textbf{Optimization strategy}: Use GGML's existing grouped convolution kernels as a template -- NLMs are essentially 1D grouped convolutions with group size 1.
+
+\subsection{Phase 1c: CTM with Existing LLM Infrastructure}
+
+\begin{verbatim}
+// Architecture options for scaling CTM to LLM size:
+Option A: Hybrid CTM-Transformer
+  └─ Use CTM internal loop for proof search
+  └─ Use existing transformer attention for token processing
+  └─ Easier to implement on top of llama.cpp
+
+Option B: Pure CTM scaled up
+  └─ D=4096 neurons, d_hidden=256, M=32, H=64
+  └─ Full custom implementation
+  └─ Unknown territory for LLM-scale training
+
+Option C: CTM distillation target
+  └─ Train a transformer prover first (proven technology)
+  └─ Distill its proof-generation behavior into a CTM student
+  └─ Bridges the gap between proven and novel architectures
+\end{verbatim}
+
+\textbf{Recommendation}: Start with \textbf{Option A} (hybrid) for rapid prototyping, then migrate to \textbf{Option B} (pure CTM) as GGML kernels mature.
+
+\textbf{Checkpoint 1b}: A C++ CTM core loop compiles and runs forward inference on a toy theorem (e.g., \texttt{a + b = b + a} in Lean 4). NLM and synchronization kernels produce correct numerical output (verified against Python reference).
+
+
+% ============================================================
+\section{Phase 2: Multi-Language Bridge \& Lean 4 Integration}
+% ============================================================
+
+\subsection{IPC Architecture}
+
+The C++ training core and Python orchestration layer communicate through well-defined IPC boundaries:
+
+\begin{verbatim}
++------------------+         JSON/stdio          +---------------------+
+| Python (Orch.)    |<==========================>| C++ (Training Core) |
+| - HuggingFace Hub |                            | - llama.cpp GRPO    |
+| - Dataset prep    |   Theorem prompt (stdin)    | - GGML autograd     |
+| - Reward scoring  |   ---------------------->  | - Lean 4 verifier   |
+| - Metric logging  |   Candidates + metrics     |                     |
+|                   |   <----------------------  |                     |
++------------------+                            +---------------------+
+\end{verbatim}
+
+\subsection{Lean 4 C FFI Integration}
+
+Lean 4 provides a C foreign function interface through \texttt{lean.h}. This enables calling the Lean kernel directly from C++ without subprocess overhead:
+
+\begin{verbatim}
+#include <lean/lean.h>
+
+// Initialize Lean runtime
+lean_initialize();
+
+// Load Mathlib4
+lean_import_module("Mathlib");
+
+// Verify a proof: returns lean_io_result with error/success
+lean_object* result = lean_run_code(
+    lean_parse_input(code_str, code_len)
+);
+\end{verbatim}
+
+\textbf{Key advantage}: The Lean kernel can be embedded as a shared library, eliminating subprocess spawn overhead for each proof verification during training (hundreds of thousands of verifications per epoch).
+
+\subsection{Lean 4 REPL Protocol (Fallback)}
+
+The language-agnostic REPL protocol uses \textbf{JSON over stdin/stdout} with commands separated by blank lines. This works from any language:
+
+\begin{verbatim}
+// C++ REPL client
+void verify_proof(const std::string& lean_code) {
+    FILE* repl = popen("lean --repl", "r+");
+    fprintf(repl, "{\"cmd\": \"eval\", \"code\": \"%s\"}\n\n", lean_code);
+    // Parse JSON response for error messages
+    pclose(repl);
+}
+\end{verbatim}
+
+\textbf{Decision}: Use C FFI (\texttt{lean.h}) for production training loops where verification throughput matters. Use REPL for prototyping and debugging.
+
+\subsection{Rust Lean 4 Bindings (Alternative)}
+
+For teams preferring Rust over C++ for Lean interaction:
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+Library & Description & Status \\
+\midrule
+\texttt{leo3} & Safe Rust bindings, meta-programming, IO, tasks & Active \\
+\texttt{lean4-rs} & High-level wrapper around \texttt{lean\_sys} & Active \\
+\texttt{RustCallLean} & Example of calling Lean 4 from Rust & Reference \\
+\texttt{lean-bindgen} & Auto-generates Lean FFI from C headers & Active \\
+\bottomrule
+\end{tabular}
+\caption{Rust Lean 4 FFI ecosystem. These provide a more ergonomic alternative to raw C FFI for Rust-based workflows.}
+\end{table}
+
+\textbf{Checkpoint 2}: The Lean 4 verification loop works through C FFI (\texttt{lean.h}) with $<$1ms per verification call (versus $\sim$10ms for subprocess REPL). A single theorem can be verified and the result returned to the training loop.
+
+
+% ============================================================
+\section{Phase 7: CTM-Specific Advanced Directions}
+% ============================================================
+
+\subsection{CTM Adaptive Compute for Proof Search}
+
+CTM's internal time dimension enables a novel proof search strategy:
+
+\begin{enumerate}[nosep]
+  \item For each theorem, the CTM runs for $T_{\text{max}}$ internal ticks
+  \item At each tick $t$, it outputs a ``confidence score'' alongside the tactic prediction
+  \item If confidence exceeds threshold $\theta$, stop early and use the predicted tactic
+  \item If confidence is low, continue thinking -- the CTM allocates more compute to hard proof steps
+\end{enumerate}
+
+This is \textbf{not possible with Transformers}, which process in a fixed number of layers. CTM can dynamically allocate compute proportional to proof difficulty -- short proofs get 4 ticks, induction proofs get 64+.
+
+\subsection{CTM Synchronization Visualization for Proof Interpretability}
+
+CTM's synchronization matrix is directly visualizable:
+
+\begin{verbatim}
+# Visualization pipeline:
+For each proof step t:
+  1. Extract synchronization matrix S[t] (D x D)
+  2. Cluster neurons by synchronization patterns
+  3. Map clusters to Lean 4 concepts (hypotheses, goals, types)
+  4. Observe how synchronization evolves over the proof
+\end{verbatim}
+
+This provides unprecedented insight into \emph{how} the model proves theorems -- which neuron pairs synchronize when handling induction, which when applying rewriting, etc. This is a research contribution in itself.
+
+\subsection{CTM + Subgoal Decomposition}
+
+CTM's internal time axis maps naturally to subgoal decomposition:
+
+\begin{enumerate}[nosep]
+  \item Early ticks: model ``thinks'' about the overall proof strategy (what lemmas to use)
+  \item Middle ticks: prove each subgoal sequentially
+  \item Late ticks: assemble subproofs into the final proof
+\end{enumerate}
+
+The synchronization matrix at different tick ranges should show distinct patterns -- early synchronization for planning, later synchronization for execution.
+
+\subsection{Zero Natural Language CTM Training (High-Risk Experiment)}
+
+CTM processes information through synchronization dynamics rather than token embeddings. This may make it more amenable to pure formal language training:
+
+\begin{enumerate}[nosep]
+  \item Train CTM from scratch on Lean 4 proof data only -- no NL pretraining, no NL tokenizer
+  \item Compare against the same CTM initialized from an NL-pretrained embedding space
+  \item Hypothesis: CTM's synchronization-based representation may learn formal structure more efficiently than Transformer attention patterns, reducing the need for NL grounding
+\end{enumerate}
+
+\textbf{Potential CTM advantage}: Because CTM uses neural timing as its representation, it may be less dependent on semantic token embeddings and more capable of learning from purely syntactic formal data.
+
+\subsection{Training Strategy}
+
+Since no CTM prover model exists, we have two paths:
+
+\begin{center}
+\begin{tabular}{c}
+\textbf{Path A: Distillation from Transformer Teacher} \\
+Transformer Prover (DeepSeek/LongCat, Python) \\
+$\downarrow$ generate verified proof traces \\
+$\downarrow$ extract proof steps as CTM training sequences \\
+\textbf{CTM Student} (C++ GGML) -- learn to replicate proof behavior \\
+\\
+\textbf{Path B: CTM from Scratch} \\
+Randomly initialized CTM \\
+$\downarrow$ train on Lean 4 proof corpora (Mathlib + synthetic) \\
+$\downarrow$ RL with Lean verifier reward \\
+$\downarrow$ Pure CTM prover -- no Transformer dependency
+\end{tabular}
+\end{center}
+
+\subsection{Path A: Distillation from Transformer Provers (Lower Risk)}
+
+Transformer provers (DeepSeek-Prover-V2, LongCat-Flash-Prover) generate high-quality proof data. We distill this into a CTM student:
+
+\begin{enumerate}[nosep]
+  \item \textbf{Teacher rollouts}: Use DeepSeek-Prover-V2-671B (Python + vLLM) to generate verified proofs on MiniF2F/ProofNet theorems
+  \item \textbf{Format conversion}: Map each verified proof to CTM training data:
+  \begin{verbatim}
+  // Each proof becomes a CTM training example:
+  // Input: theorem statement
+  // Internal ticks: each tactic application
+  // Output: next tactic prediction
+  // Reward: 1.0 from Lean verifier
+  \end{verbatim}
+  \item \textbf{CTM training}: SFT on verified proof traces using C++ GGML kernels
+  \item \textbf{CTM RL}: GRPO with Lean verifier IPC reward (same as Transformer path)
+\end{enumerate}
+
+\textbf{Advantage}: Bootstrap from proven technology. The CTM learns from expert demonstrations.
+
+\subsection{Path B: CTM from Scratch (Higher Risk, Higher Reward)}
+
+Train a CTM prover from random initialization on Lean 4 proof data only:
+
+\begin{verbatim}
+# Phase B1: Small-scale CTM on MiniF2F algebra only
+CTM(D=512, d_hidden=128, M=16, H=32, T_max=64)
+  └─ Train on ~500 algebra theorem-proof pairs
+  └─ SFT + GRPO with Lean verifier reward
+  └─ Target: >40% Pass@32 on algebra subset
+
+# Phase B2: Scale up
+CTM(D=1024, d_hidden=256, M=32, H=64, T_max=128)
+  └─ Train on all MiniF2F + synthetic data
+  └─ Target: >60% Pass@32 overall
+\end{verbatim}
+
+\textbf{CTM-Specific Training Considerations}:
+\begin{itemize}[nosep]
+  \item \textbf{Internal tick budget}: Set $T_{\text{max}}$ based on typical proof length. Short proofs: 4--16 ticks. Long proofs: 32--128 ticks.
+  \item \textbf{Adaptive compute training}: Penalize excessive ticks (add $-\lambda \cdot T$ to reward) to encourage efficiency. The model learns to stop early when the proof is simple.
+  \item \textbf{Synchronization supervision}: (Experimental) Add auxiliary loss to encourage synchronization patterns that correlate with proof correctness. See Phase 4.
+\end{itemize}
+
+\subsection{CTM Training Configuration (Small-Scale Initial)}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}ll@{}}
+\toprule
+Hyperparameter & Value (Initial CTM Prover) \\
+\midrule
+Neurons $D$ & 256--512 \\
+NLM width $d_{\text{hidden}}$ & 64--128 \\
+Pre-activation history $M$ & 8--16 \\
+Synchronization history $H$ & 32 \\
+Max internal ticks $T_{\text{max}}$ & 64 \\
+Top-K pairs $K$ & 32 \\
+Training method & SFT + GRPO (C++ GGML) \\
+Learning rate & $1 \times 10^{-4}$ (AdamW) \\
+GRPO samples/step & 16--32 \\
+Lean verifier & C++ FFI (lean.h) \\
+Training device & CUDA GPU \\
+\bottomrule
+\end{tabular}
+\caption{Initial small-scale CTM prover configuration. Designed to run on a single consumer GPU (24GB+). Scale up after validation.}
+\end{table}
+
+\textbf{Checkpoint 3}: CTM prover (256--512 neurons) generates valid Lean 4 proofs for $>30\%$ of MiniF2F algebra subset problems. Proofs show characteristic CTM behavior: adaptive tick count, interpretable synchronization patterns.
+
+
+% ============================================================
+\section{Phase 4: Custom Logic-Constrained Losses}
+% ============================================================
+
+\subsection{Why Auxiliary Losses?}
+
+Standard cross-entropy trains the model to replicate proofs it has seen. Logic-constrained losses add \emph{structural} training signals. CTM's unique internal representation -- the synchronization matrix -- provides a new loss target:
+
+\begin{itemize}[nosep]
+  \item \textbf{Modal logic}: Forces consistency between proof states. In CTM, the synchronization matrix at tick $t$ represents the ``proof state.'' $\square$(goal\_type\_correct) enforces that all reachable states have correct goal types.
+  \item \textbf{Temporal logic}: Enforces sequential correctness over the internal tick axis. $\mathbf{G}$(no\_error) means ``at all ticks, the proof is error-free.''
+  \item \textbf{Causal logic}: Captures which proof steps \emph{caused} which synchronization pattern changes, enabling counterfactual reasoning about alternative tactics.
+  \item \textbf{Synchronization regularization} (CTM-specific): Penalizes degenerate synchronization patterns (all neurons synchronized, or none synchronized). Encourages rich, structured neural dynamics.
+\end{itemize}
+
+\subsection{Modal Logic Loss (via torchmodal)}
+
+Given a Kripke model where \textbf{worlds = proof states} and \textbf{accessibility = valid tactic applications}:
+
+\begin{align}
+  \square_{\tau}\phi(w) &= -\tau \log \sum_{w' \in R(w)} e^{-\phi(w')/\tau} \label{eq:box} \\
+  \lozenge_{\tau}\phi(w) &= \tau \log \sum_{w' \in R(w)} e^{\phi(w')/\tau} \label{eq:diamond}
+\end{align}
+
+For a proof state $w_t$ after $t$ tactics, define:
+\begin{itemize}[nosep]
+  \item $\phi_{\text{goal\_type}}(w)$: the neural network's confidence that the current goal type is correctly handled
+  \item $\phi_{\text{no\_error}}(w)$: confidence that the proof state has no type errors
+\end{itemize}
+
+The \textbf{modal consistency loss}:
+\begin{align}
+  L_{\text{modal}} = \frac{1}{|\mathcal{W}|}\sum_{w \in \mathcal{W}} \max\!\bigl(0,\; \square_{\tau}\phi_{\text{no\_error}}(w) + \lozenge_{\tau}\,\neg\phi_{\text{no\_error}}(w) - 1\bigr) \label{eq:modal-loss}
+\end{align}
+
+This penalizes states where ``all reachable states have no error'' and ``there exists a reachable state with an error'' simultaneously (logical contradiction).
+
+\paragraph{Implementation.}
+The \texttt{torchmodal} library provides ready-made \texttt{ContradictionLoss} and \texttt{ModalLoss}:
+
+\begin{verbatim}
+from torchmodal.losses import ContradictionLoss
+from torchmodal.functional import necessity, possibility
+
+# During training:
+modal_loss = ContradictionLoss()(
+    lower_bounds, upper_bounds
+)
+total_loss = cross_entropy_loss + beta_modal * modal_loss
+\end{verbatim}
+
+\paragraph{C++ Implementation.}
+The same loss can be implemented in GGML (for llama.cpp training) or LibTorch:
+\begin{verbatim}
+// GGML C implementation (used in llama-finetune-qlora custom loss hook)
+struct ggml_tensor* modal_contradiction_loss(
+    struct ggml_context* ctx,
+    struct ggml_tensor* lower_bounds,  // □φ(w) values
+    struct ggml_tensor* upper_bounds   // ◇¬φ(w) values
+) {
+    struct ggml_tensor* diff = ggml_sub(ctx, lower_bounds, upper_bounds);
+    return ggml_relu(ctx, diff);  // max(0, L - U)
+}
+\end{verbatim}
+
+\subsection{Temporal Logic Loss (via DeepLTL / DTL / GradSTL)}
+
+A proof is a finite trace $\pi = (s_1, s_2, \ldots, s_T)$ of tactic applications. Temporal logic expresses properties over this trace:
+
+\begin{align}
+  \text{soft-}\mathbf{G}(\text{no\_error})(\pi) &= \prod_{t=1}^{T} p_t^{\text{no\_error}} \label{eq:always} \\
+  \text{soft-}\mathbf{F}(\text{goal\_discharged})(\pi) &= 1 - \prod_{t=1}^{T} (1 - p_t^{\text{discharged}}) \label{eq:eventually}
+\end{align}
+
+The \textbf{temporal consistency loss}:
+\begin{align}
+  L_{\text{temporal}} = \bigl(1 - \text{soft-}\mathbf{G}(\text{no\_error})(\pi)\bigr) + \bigl(1 - \text{soft-}\mathbf{F}(\text{goal\_discharged})(\pi)\bigr) \label{eq:temporal-loss}
+\end{align}
+
+\paragraph{Relation to the verifier.}
+These soft constraints do not replace the Lean verifier's binary check. They provide a \emph{dense} training signal---rewarding the model \emph{before} it finishes the full proof, when each intermediate step looks promising. The Lean verifier remains the ground-truth oracle.
+
+\paragraph{Implementation options.}
+\begin{itemize}[nosep]
+  \item \textbf{GradSTL} (Isabelle-verified): Use the formally verified L and dL for the most rigorous approach. Requires Isabelle/HOL but guarantees derivative correctness.
+  \item \textbf{DTL} (NeurIPS 2022): Product t-norm semantics; lightweight implementation.
+  \item \textbf{DeepLTL}: DFA-based; more complex but exact for regular properties.
+\end{itemize}
+
+\subsection{Pearl Causal Loss (via NCMs / IIT)}
+
+Pearl's Structural Causal Models (SCMs) describe how variables causally influence each other. In the proof context:
+
+\begin{itemize}[nosep]
+  \item \textbf{Variables}: The model's embedding of each proof state $h_t$ (the hidden state before generating the next tactic)
+  \item \textbf{Structural equations}: $h_{t+1} = f_t(h_t, a_t, U_{t+1})$ where $a_t$ is the chosen tactic and $U_{t+1}$ is exogenous noise
+  \item \textbf{Interventions}: $do(a_t = a)$ means ``force the model to pick tactic $a$ at step $t$, severing its dependence on $h_t$''
+\end{itemize}
+
+The \textbf{causal consistency loss} enforces that intervening on the tactic choice changes the outcome in a way consistent with the proof structure:
+
+\begin{align}
+  L_{\text{causal}} = \mathbb{E}_{a \sim \text{alternatives}}\!\left[ \bigl\| \mathbb{E}[\text{success} \mid do(a)] - \mathbb{E}[\text{success} \mid a] \bigr\|^2 \right] \label{eq:causal-loss}
+\end{align}
+
+Intuitively: if choosing tactic $A$ vs.\ tactic $B$ at a given proof state makes no difference to success probability, the model is not learning to distinguish causally relevant vs.\ irrelevant actions.
+
+\paragraph{Precedent and implementation.}
+\begin{itemize}[nosep]
+  \item \textbf{Neural Causal Models} (Xia et al., NeurIPS 2021): Provide the framework for parameterizing SCMs with neural networks and training them with gradient descent
+  \item \textbf{Interchange Intervention Training} (Geiger et al., 2021): A specific technique for training with counterfactual losses by swapping internal representations
+  \item The loss is computed on the model's \emph{internal hidden state matrices}, not just the output logits---this is the key distinction from standard loss functions
+\end{itemize}
+
+\subsection{Synchronization Regularization (CTM-Specific)}
+
+The CTM's synchronization matrix $S^t \in \mathbb{R}^{D \times D}$ is its core representation. We can add losses that enforce desirable structural properties:
+
+\begin{align}
+  L_{\text{sync-entropy}} &= -\sum_{i,j} \tilde{S}_{ij}^t \log \tilde{S}_{ij}^t \label{eq:sync-entropy} \\
+  L_{\text{sync-temporal}} &= \frac{1}{D^2}\sum_{i,j} \|S_{ij}^t - S_{ij}^{t-1}\|^2 \label{eq:sync-temporal} \\
+  L_{\text{sync-sparsity}} &= \|S^t\|_1 \label{eq:sync-sparse}
+\end{align}
+
+\begin{itemize}[nosep]
+  \item \textbf{Entropy loss} ($L_{\text{sync-entropy}}$): Encourages the synchronization matrix to be neither uniform (all neurons equally synchronized, $\tilde{S}$ is row-normalized) nor degenerate (one pair dominates). A healthy CTM should have structured, sparse synchronization.
+  \item \textbf{Temporal smoothness} ($L_{\text{sync-temporal}}$): Penalizes abrupt changes in synchronization between ticks. Proofs progress smoothly -- the synchronization pattern should evolve gradually.
+  \item \textbf{Sparsity} ($L_{\text{sync-sparsity}}$): Encourages only a small fraction of neuron pairs to be strongly synchronized at any tick, mimicking biological sparse coding.
+\end{itemize}
+
+These losses are CTM-specific -- they operate directly on the synchronization matrix, which has no equivalent in Transformers. They are computed during the CTM forward pass with zero additional forward cost.
+
+\subsection{Neuro-Symbolic Loss Frameworks}
+
+Beyond hand-designed logic losses, mature neuro-symbolic frameworks can \emph{automatically} translate symbolic knowledge into differentiable loss functions. These frameworks provide principled, theoretically-grounded methods for incorporating logical constraints into neural training.
+
+\subsubsection{Logic Tensor Networks (LTN) --- Badreddine et al., AIJ 2022}
+
+\textbf{Real Logic}: A fully differentiable first-order logic language. LTN maps logical formulas to tensor computational graphs via a grounding function $\mathcal{G}$:
+
+\begin{align}
+  \mathcal{G}(P \mid \theta) &= x \mapsto \sigma(\text{MLP}_\theta(x)) \in [0,1] \label{eq:ltn-predicate} \\
+  \mathcal{G}(f \mid \theta) &= x \mapsto \text{MLP}_\theta(x) \in \mathbb{R}^m \label{eq:ltn-function} \\
+  \mathcal{G}(\forall x\, \phi(x)) &= \text{pMean}(\{\mathcal{G}(\phi(c)) : c \in \mathcal{C}\}) \label{eq:ltn-forall}
+\end{align}
+
+Logical connectives use fuzzy semantics (Product, G\"odel, or \L{}ukasiewicz):
+
+\begin{align}
+  \mathcal{G}(\phi \land \psi) &= \mathcal{G}(\phi) \otimes \mathcal{G}(\psi) && \text{(t-norm)} \label{eq:ltn-and} \\
+  \mathcal{G}(\phi \lor \psi) &= \mathcal{G}(\phi) \oplus \mathcal{G}(\psi) && \text{(t-conorm)} \label{eq:ltn-or} \\
+  \mathcal{G}(\neg\phi) &= 1 - \mathcal{G}(\phi) \label{eq:ltn-not} \\
+  \mathcal{G}(\phi \to \psi) &= \mathcal{G}(\neg\phi \lor \psi) \label{eq:ltn-implies}
+\end{align}
+
+\textbf{LTN Loss Function}:
+\begin{align}
+  L_{\text{LTN}}(\theta) = 1 - \underset{\phi \in \mathcal{K}}{\text{SatAgg}}\; \mathcal{G}(\phi \mid \theta) \label{eq:ltn-loss}
+\end{align}
+
+where $\mathcal{K}$ is a knowledge base of first-order logic formulas, and SatAgg (e.g., mean) aggregates the satisfaction of all formulas. \textbf{Training minimizes $L_{\text{LTN}}$ via gradient descent} -- the neural network learns to maximally satisfy the logical axioms.
+
+\textbf{Implementation}: Python/PyTorch (\texttt{logictensornetworks/LTNtorch}, \texttt{pip install ltn}). No C++ port.
+
+\textbf{For CTM Prover}: Define a knowledge base $\mathcal{K}$ of proof axioms:
+\begin{verbatim}
+# Example LTN knowledge base for CTM proof verification
+Forall(x: theorem, y: proof_step):
+  Implies(ValidType(x, y), NoError(y))
+
+Forall(x: proof_step):
+  Equiv(GoalDischarged(x), Exists(t: tactic, Applies(t, x)))
+\end{verbatim}
+
+\textbf{Limitation}: LTN's universal quantifier uses pMean over all groundings -- for large domains (all possible Lean 4 proof states) this is computationally infeasible. Use with sampled mini-batches of proof states.
+
+\subsubsection{DL2 --- Fischer et al., ICML 2019}
+
+\textbf{Key Idea}: Translate arbitrary logical constraints over network values into a differentiable loss with provable mathematical properties.
+
+\textbf{Loss translation} $\mathcal{L}[\![\phi]\!]$ for a logical formula $\phi$:
+\begin{align}
+  \mathcal{L}[\![t_1 \leq t_2]\!] &= \max(0, t_1 - t_2) \label{eq:dl2-ineq} \\
+  \mathcal{L}[\![\phi \land \psi]\!] &= \mathcal{L}[\![\phi]\!] + \mathcal{L}[\![\psi]\!] \label{eq:dl2-and} \\
+  \mathcal{L}[\![\phi \lor \psi]\!] &= \min(\mathcal{L}[\![\phi]\!], \mathcal{L}[\![\psi]\!]) \label{eq:dl2-or} \\
+  \mathcal{L}[\![\neg\phi]\!] &= \text{?} \quad\text{(requires negation normal form)} \label{eq:dl2-not}
+\end{align}
+
+\textbf{Key property}: $\mathcal{L}[\![\phi]\!] = 0 \iff \phi$ is satisfied. The loss is 0 exactly when the constraint holds, and positive otherwise -- this is \textbf{sound} w.r.t.\ the logical semantics.
+
+\textbf{For CTM Prover}: Use DL2 to enforce proof constraints over the CTM's internal values:
+\begin{verbatim}
+# DL2 constraints (expressed in Python):
+constraint = Implies(
+    tactic_applied("induction"),
+    goal_type_changed_to("induction_hypothesis")
+)
+loss = dl2lib.encode(constraint, model_outputs)
+\end{verbatim}
+
+\textbf{Implementation}: Python/PyTorch (\texttt{eth-sri/dl2}). No C++ port.
+
+\textbf{Advantage over LTN}: DL2 handles \emph{arbitrary numerical values} in the network (not just [0,1] outputs) -- better suited for CTM's floating-point synchronization matrix.
+
+\subsubsection{Semantic Loss --- Xu et al., ICML 2018}
+
+\textbf{Exact semantic loss} for propositional logic constraints:
+
+\begin{align}
+  L_s(\alpha, \mathbf{p}) = -\log \sum_{\mathbf{x} \models \alpha} \prod_{i: x_i=1} p_i \prod_{i: x_i=0} (1 - p_i) \label{eq:semantic-loss}
+\end{align}
+
+This sums the probability of \textbf{all} assignments $\mathbf{x}$ that satisfy the constraint $\alpha$ -- it is the \emph{exact} negative log-likelihood that the neural network's outputs satisfy the constraint.
+
+\textbf{Tractability}: Achieved through \textbf{knowledge compilation} -- the constraint $\alpha$ is compiled into an SDD (Sentential Decision Diagram) or d-DNNF circuit, enabling linear-time weighted model counting.
+
+\textbf{Key axioms satisfied} (proved in paper):
+\begin{itemize}[nosep]
+  \item \textbf{Monotonicity}: If $\alpha \models \beta$, then $L_s(\alpha, \mathbf{p}) \geq L_s(\beta, \mathbf{p})$
+  \item \textbf{Semantic equivalence}: If $\alpha \equiv \beta$, then $L_s(\alpha, \mathbf{p}) = L_s(\beta, \mathbf{p})$
+  \item \textbf{Identity}: $L_s(\mathbf{x}, \mathbf{x}) = 0$ for any state $\mathbf{x}$
+\end{itemize}
+
+\textbf{For CTM Prover}: Encode proof-step constraints as propositional formulas:
+\begin{verbatim}
+# Semantic loss constraint: "at each proof step, exactly one tactic is applied"
+exactly_one = ExactlyOne(tactic_1, tactic_2, ..., tactic_K)
+sem_loss = SemanticLoss(exactly_one, model_probabilities)
+\end{verbatim}
+
+\textbf{Limitation}: Propositional only -- no quantifiers. Cannot express ``for all proof states'' directly. Must instantiate constraints per state. For CTM, this means encoding constraints separately for each internal tick.
+
+\subsubsection{Neuro-Symbolic Framework Comparison}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Framework & Logic & Quantifiers & Fuzziness & Implementation \\
+\midrule
+\textbf{LTN} & First-order & $\checkmark$ (pMean) & Fuzzy (t-norms) & Python, LTNtorch \\
+\textbf{DL2} & First-order (numerical) & $\times$ (instantiated) & Exact (0 iff sat.) & Python, eth-sri/dl2 \\
+\textbf{Semantic Loss} & Propositional & $\times$ & Exact probability & Python, PySDD \\
+\textbf{DeepProbLog} & Probabilistic FOL & $\checkmark$ & Probabilistic & Python \\
+\textbf{Scallop} & Datalog & $\checkmark$ & Probabilistic & Python + Rust \\
+\bottomrule
+\end{tabular}
+\caption{Neuro-symbolic loss frameworks. LTN is the most expressive but uses fuzzy semantics. DL2 is exact but requires manual quantifier instantiation. Semantic Loss is the most theoretically principled but limited to propositional logic.}
+\end{table}
+
+\subsubsection{Recommendation for Angriffskrieg}
+
+\textbf{Primary}: \textbf{DL2} -- exact loss, handles arbitrary network values, works naturally with CTM's floating-point synchronization matrix. The constraint ``if tactic A was applied then the goal type must be X'' maps directly to DL2's inequality loss.
+
+\textbf{Secondary}: \textbf{LTN} -- for proof axioms that require universal quantification (e.g., ``for all reachable proof states, no type error''). Use with sampled mini-batches of proof states to manage grounding explosion.
+
+\textbf{Integration with existing losses}:
+\begin{align}
+  L_{\text{neuro-symbolic}} = \lambda_{\text{DL2}} \mathcal{L}[\![\phi_{\text{DL2}}]\!] + \lambda_{\text{LTN}} L_{\text{LTN}}(\theta) \label{eq:neuro-symbolic-loss}
+\end{align}
+
+Both losses are computed on the CTM's forward pass outputs (synchronization matrix $S^t$ and output logits $\hat{y}^t$) and added to the total loss function.
+
+\subsection{Combined Loss}
+
+\begin{align}
+  L_{\text{total}} = L_{\text{CE}} + \alpha_{\text{modal}} L_{\text{modal}} + \alpha_{\text{temporal}} L_{\text{temporal}} + \alpha_{\text{causal}} L_{\text{causal}} + \alpha_{\text{sync}} L_{\text{sync}} + \alpha_{\text{ns}} L_{\text{neuro-symbolic}} \label{eq:total-loss}
+\end{align}
+
+where $\alpha_{\text{ns}}$ controls the weight of the neuro-symbolic loss component, which itself combines DL2 and LTN terms. Start with all $\alpha = 0$ (pure SFT), then add one loss at a time with $\alpha = 0.01$ and ablate.
+
+\textbf{Checkpoint 4}: Each auxiliary loss is functional in the CTM C++ training loop. At least one ablation shows improved proof accuracy over pure cross-entropy. CTM-specific synchronization regularization shows measurable improvement in neural dynamics diversity. Neuro-symbolic constraints (DL2 or LTN) reduce proof step errors by $>10\%$ compared to cross-entropy alone.
+
+
+% ============================================================
+\section{Phase 5: Training Loop \& Evaluation}
+% ============================================================
+
+\subsection{Training Configuration}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+Hyperparameter & Value (C++ Student) & Notes \\
+\midrule
+Model size & 4B--8B parameters & GGUF Q4/Q5 quantization \\
+Context length & 32,768 tokens & GGML supports extended context \\
+Training method & QLoRA (LoRA rank 4--16) & Freeze base, train adapters \\
+Learning rate (SFT) & $1 \times 10^{-4}$ (AdamW) & Higher for LoRA than full FT \\
+Learning rate (RL)  & $5 \times 10^{-6}$ (GRPO) & Same as DeepSeek convention \\
+Batch size & 4--8 (QLoRA) & Memory-constrained; accumulate \\
+GRPO generations/step & 32 candidates & Through llama-finetune-qlora \\
+GRPO KL coefficient & 0.02 & Standard \\
+LoRA freeze layers & 4 & Skip first 4 transformer layers \\
+Gradient checkpointing & On & 50\% memory reduction \\
+Training device & CUDA GPU (24GB+) & Or CPU with 64GB+ RAM \\
+\bottomrule
+\end{tabular}
+\caption{Training hyperparameters for the C++ llama.cpp training path. LoRA allows running on consumer GPUs.}
+\end{table}
+
+\subsection{GRPO IPC Protocol}
+
+The C++ training core communicates with the Python reward scorer:
+
+\begin{verbatim}
+// IPC message flow (JSON over stdin/stdout):
+// C++ -> Python: {"type": "candidates", "prompt": theorem, "proofs": [...]}
+// Python -> C++: {"type": "rewards", "rewards": [0.0, 0.0, 1.0, ...]}
+
+// Python side (reward scorer):
+def score_proof(theorem: str, proof: str) -> float:
+    result = lean_cffi.verify(theorem + "\n" + proof)
+    return 1.0 if result.success else 0.0
+\end{verbatim}
+
+\subsection{Evaluation Benchmarks}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+Benchmark & Size & Difficulty \\
+\midrule
+MiniF2F-test & 244 problems & High school competition (AIME, AMC, IMO) \\
+ProofNet-test & 186 problems & Undergraduate (analysis, algebra, topology) \\
+ProverBench & 325 problems & Mixed (AIME + textbook) \\
+PutnamBench & 649 problems & Putnam competition (hard undergraduate) \\
+FormalMATH-Lite & 425 problems & High school + undergraduate \\
+\bottomrule
+\end{tabular}
+\caption{Standard neural theorem proving benchmarks.}
+\end{table}
+
+\subsection{Metrics}
+
+\begin{itemize}[nosep]
+  \item \textbf{Pass@$K$}: Fraction of problems solved within $K$ proof attempts
+  \item \textbf{Average internal ticks}: Mean $T$ used per proof (CTM-specific -- measures adaptive compute efficiency)
+  \item \textbf{Proof length}: Average number of tactics per successful proof
+  \item \textbf{Verification rate}: Fraction of generated candidates that pass Lean type-checking
+  \item \textbf{Synchronization entropy}: Average entropy of $S^t$ across ticks (should be in healthy middle range)
+  \item \textbf{Synchronization temporal stability}: Average $\|S^t - S^{t-1}\|$ (should decrease during training as synchronization smooths)
+  \item \textbf{NLM diversity}: Variance of neuron-level model activations across neurons (higher = richer dynamics)
+\end{itemize}
+
+\subsection{Ablation Study Design}
+
+\begin{enumerate}[nosep]
+  \item \textbf{Baseline}: Pure SFT distillation from teacher $\to$ CTM student (no auxiliary losses)
+  \item \textbf{+Modal}: Baseline + $L_{\text{modal}}$
+  \item \textbf{+Temporal}: Baseline + $L_{\text{temporal}}$
+  \item \textbf{+Sync}: Baseline + $L_{\text{sync}}$ (CTM-specific synchronization regularization)
+  \item \textbf{+Neuro-Symbolic}: Baseline + $L_{\text{neuro-symbolic}}$ (DL2 or LTN constraints)
+  \item \textbf{+All}: Full combined loss with all components
+  \item \textbf{Zero-NL} (optional): Train CTM from scratch on Lean 4 proofs only, compare to NL-pretrained baseline
+\end{enumerate}
+
+\textbf{Checkpoint 5}: MiniF2F-test Pass@32 $> 85\%$ with at least one auxiliary loss configuration, and ablation results show each component's contribution.
+
+
+% ============================================================
+\section{Phase 6: Rust Consideration \& Alternative Language Paths}
+% ============================================================
+
+\subsection{Rust as a C++ Alternative}
+
+For teams preferring Rust's memory safety guarantees and modern package management, Rust provides a viable alternative to C++ for the training core:
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Component & C++ Library & Rust Library & Rust Advantage \\
+\midrule
+ML Training & LibTorch / llama.cpp & \textbf{Burn} (14.7K stars) & Full training framework in safe Rust \\
+ML Inference & llama.cpp & \textbf{Candle} (HuggingFace) & safetensors native, 90+ model implementations \\
+Tensor ops & GGML / ATen & Burn tensor / Candle & Type-safe, no UB \\
+Lean 4 FFI & \texttt{lean.h} (raw C) & \textbf{leo3} / \textbf{lean4-rs} & Safe bindings, no manual memory mgmt \\
+Package mgmt & CMake + vcpkg (fragmented) & Cargo (unified) & Single build system \\
+\bottomrule
+\end{tabular}
+\caption{C++ vs.\ Rust for the training core. Rust provides equivalent or superior alternatives for every component.}
+\end{table}
+
+\subsection{Rust Training Pipeline (Alternative)}
+
+\begin{verbatim}
+// Cargo.toml
+[dependencies]
+burn = { version = "0.16", features = ["cuda", "train"] }
+leo3 = "0.1"  // Lean 4 FFI bindings
+
+// Training loop sketch (Rust)
+use burn::tensor::Tensor;
+use burn::optim::AdamW;
+use leo3::LeanRuntime;
+
+let mut model = load_gguf("model.gguf")?;
+let lean = LeanRuntime::init("Mathlib");
+
+for (theorem, target_proof) in dataset {
+    let proof_candidate = model.forward(theorem);
+    let reward = lean.verify(proof_candidate)?;
+    let loss = cross_entropy(model.logits(), target_proof);
+    loss.backward();
+    optimizer.step();
+}
+\end{verbatim}
+
+\textbf{Verdict}: Rust is a \emph{strongly viable} alternative to C++ for this project, with better Lean 4 FFI bindings, safer memory management, and a more modern package ecosystem. However, llama.cpp's GRPO training pipeline (C++) is currently more battle-tested than Rust equivalents. The recommendation is to start with C++ (llama.cpp) for the training core because it is proven, and keep Rust as a long-term migration target.
+
+\subsection{Custom Loss Implementation in C++ Autograd}
+
+The logic-constrained losses (Phase 4) are implemented directly in the C++ training loop using GGML's autograd:
+
+\begin{verbatim}
+// GGML custom loss example (C pseudocode)
+struct ggml_tensor* custom_modal_loss(
+    struct ggml_context* ctx,
+    struct ggml_tensor* proof_state_embeddings,
+    struct ggml_tensor* accessibility_matrix
+) {
+    // necessity(w) = softmin over accessible worlds
+    struct ggml_tensor* neg_embeddings = ggml_neg(ctx, proof_state_embeddings);
+    struct ggml_tensor* log_sum_exp = ggml_log_sum_exp(ctx, neg_embeddings);
+    struct ggml_tensor* necessity = ggml_neg(ctx, log_sum_exp);
+
+    // contradiction_loss = max(0, necessity + possibility_of_error - 1)
+    struct ggml_tensor* possibility_error = /* softmax over worlds */;
+    struct ggml_tensor* sum = ggml_add(ctx, necessity, possibility_error);
+    struct ggml_tensor* minus_one = ggml_sub(ctx, sum, ggml_new_f32(ctx, 1.0));
+
+    return ggml_relu(ctx, minus_one);  // max(0, x)
+}
+\end{verbatim}
+
+The same loss can be implemented in LibTorch with \texttt{torch::Tensor} operations, or in GGML for maximum throughput during C++ training.
+
+\subsection{Subgoal Decomposition (DeepSeek-Prover-V2 method)}
+
+For proofs that the student model cannot generate end-to-end:
+
+\begin{enumerate}[nosep]
+  \item Prompt a large reasoning model (DeepSeek-V3 or similar) to decompose the theorem into subgoals: \texttt{have h1 : ... := by sorry; ...; have hn : ... := by sorry}
+  \item Train the student to fill each \texttt{sorry} individually
+  \item Combine completed subgoals into a full proof
+\end{enumerate}
+
+This mirrors how human mathematicians prove complex theorems: break it down, prove the pieces, assemble.
+
+\subsection{Monte-Carlo Tree Search for Proofs (RMaxTS)}
+
+Following DeepSeek-Prover-V1.5's RMaxTS:
+
+\begin{itemize}[nosep]
+  \item Build a search tree where nodes are proof states and edges are tactic applications
+  \item Use intrinsic reward (novelty of state) to encourage exploration
+  \item The student model generates tactics at each node; Lean verifier provides state transitions
+  \item Backpropagate proof success signals through the tree
+\end{itemize}
+
+\subsection{Zero Natural Language Training (High-Risk Experiment)}
+
+If the auxiliary logic losses prove powerful enough to replace NL-based planning:
+
+\begin{enumerate}[nosep]
+  \item Train a model from scratch (randomly initialized Transformer) on \emph{only} Lean 4 proof data
+  \item Compare against the same architecture initialized from an NL-pretrained base
+  \item Measure: (a) proof accuracy, (b) training convergence speed, (c) generalization to unseen theorem types
+\end{enumerate}
+
+\textbf{Warning}: DeepSeek-Prover-V1.5 empirically showed that NL chain-of-thought \emph{improves} proof accuracy. This experiment tests the hypothesis that logic-constrained losses can compensate for the absence of NL.
+
+
+% ============================================================
+\section{Theoretical Foundations}
+% ============================================================
+
+\subsection{On the Necessity of Natural Language Pretraining for CTM}
+
+\textbf{CTM-specific argument}: CTM's synchronization-based representation may reduce dependency on NL pretraining because:
+
+\begin{itemize}[nosep]
+  \item \textbf{Synchronization $\neq$ semantics}: CTM represents information through \emph{when} neurons fire together, not \emph{what} tokens mean. This timing-based representation may be more domain-agnostic than token embeddings.
+  \item \textbf{Internal time axis}: CTM has its own ``thinking'' time, decoupled from input data length. This means it can learn sequential structure (like proof steps) internally, without needing NL sequences to teach sequencing.
+  \item \textbf{Neuron-level models}: Each neuron has its own learned dynamics, providing a richer inductive bias for learning formal systems than static activation functions.
+\end{itemize}
+
+\textbf{Counter-argument}: NL pretraining provides a massive amount of sequential data that teaches general patterns of structured reasoning. CTM still benefits from this, even if less critically than Transformers.
+
+\textbf{Empirical resolution}: A from-scratch CTM trained on Lean 4 proofs only vs.\ a CTM initialized from NL-pretrained Transformer embeddings -- this experiment has never been done and would be a significant contribution.
+
+\subsection{CTM vs. Transformer for Formal Proofs}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}lp{4cm}p{4cm}@{}}
+\toprule
+Property & Transformer & CTM \\
+\midrule
+Computational model & Attention over tokens & Neural synchronization over time \\
+Parallelism & O(L$^2$) attention, sequence-parallel & O(D$^2$) synchronization, neuron-parallel \\
+Internal state & KV-cache (fixed size per layer) & Synchronization matrix (dynamic, temporal) \\
+Adaptive compute & No (fixed layers) & Yes (variable ticks) \\
+Interpretability & Attention weights & Synchronization patterns (more biological) \\
+Proof length handling & Limited by context window & Potentially better (internal ticks $\neq$ tokens) \\
+Formal language learning & Needs semantic grounding & Timing-based -- may need less grounding \\
+Maturity & SOTA, millions of engineering hours & Research stage, single NeurIPS paper \\
+C++ implementation & Mature (llama.cpp, GGML) & None exists \\
+\bottomrule
+\end{tabular}
+\caption{CTM vs. Transformer for formal proof tasks. CTM's theoretical advantages align well with proof search, but the practical gap is enormous.}
+\end{table}
+
+\subsection{On the Theoretical Power of Modal and Causal Logic for Proofs}
+
+\paragraph{Modal logic (Kripke semantics) + proofs.}
+The mapping is natural: proof states are worlds, tactic applications are accessibility relations, $\square$ means ``in all reachable states'' (safety/inevitability), $\lozenge$ means ``in some reachable state'' (possibility/progress). This maps cleanly to proof search where we want to know: \emph{Does this tactic lead to states from which the proof can be completed?}
+
+\textbf{Limitation}: Dependent type theory (Lean 4's foundation) is already more expressive than basic modal logic. The question is not whether modal logic \emph{captures} something new, but whether a neural network can \emph{learn better} with modal constraints than without them---a question of inductive bias, not expressive power.
+
+\paragraph{Causal logic (Pearl's SCMs) + proofs.}
+The mapping is more speculative. In an SCM, a causal relationship $X \to Y$ means $P(Y \mid do(X=x)) \neq P(Y \mid X=x)$---intervening on $X$ changes $Y$ in a way not captured by passive observation. In proofs: choosing a specific tactic is an intervention; observing that a human mathematician chose that tactic is passive observation. The causal loss asks: \emph{If the model were forced to pick tactic $A$ instead of $B$, would the proof still succeed?}
+
+\textbf{Limitation}: Proof steps in dependent type theory are not truly ``causal'' in Pearl's sense---the relationship between a tactic and the resulting proof state is deterministic (given the verifier's algorithm). The ``causal'' framing here is useful as an inductive bias for counterfactual reasoning, not as a literal causal model.
+
+\textbf{Practical verdict}: Both modal and causal logic constraints are \emph{potentially useful as training signals} (inductive biases), but they are \emph{not theoretically necessary} for theorem proving---dependent type theory already provides the complete formal framework. Their value is engineering (does it improve gradient signals?) rather than foundational (does it add new logical power?).
+
+
+% ============================================================
+\section{Appendix: Key References}
+% ============================================================
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}ll@{}}
+\toprule
+Category & Key Papers / Tools \\
+\midrule
+\textbf{CTM (Architecture)} & Sakana AI, NeurIPS 2025 spotlight. arXiv:2505.05522. GitHub: SakanaAI/continuous-thought-machines (1.9K stars, Apache 2.0) \\
+\textbf{Transformer Provers} & DeepSeek-Prover-V2 (2025), LongCat-Flash-Prover (2026), Goedel-Prover-V2 (2026) \\
+\textbf{RL for Proofs} & DeepSeek-Prover-V1.5 (RLPAF + RMaxTS), Kimina-Prover (TTRL) \\
+\textbf{Distillation} & Kimina-Prover-Distill (72B $\to$ 1.5B/7B), QED-Nano (685B $\to$ 4B) \\
+\textbf{Differentiable Modal Logic} & MLNNs (arXiv:2512.03491), torchmodal (GitHub) \\
+\textbf{Differentiable Temporal Logic} & DeepLTL (ICLR 2021), DTL (NeurIPS 2022), GradSTL (TIME 2025) \\
+\textbf{Pearl Causal + Neural} & NCMs (NeurIPS 2021), IIT (2021), CREDO (2022) \\
+\textbf{Neuro-Symbolic Losses} & LTN (Badreddine et al., AIJ 2022), DL2 (Fischer et al., ICML 2019), Semantic Loss (Xu et al., ICML 2018) \\
+\midrule
+\textbf{C++ CTM Kernels} & \textbf{NEW WORK}: GGML NLM forward/backward, sync matrix, adaptive stop \\
+\textbf{C++ ML: Training} & llama.cpp (107K stars, QLoRA+GRPO), LibTorch (PyTorch C++) \\
+\textbf{C++ Lean 4} & \texttt{lean.h} (C FFI), xeus-lean (C++ Jupyter), Lean 4 REPL (JSON/stdio) \\
+\textbf{Rust ML: Training} & Burn (14.7K stars), Candle (HuggingFace) -- no CTM support yet \\
+\textbf{Rust Lean 4} & leo3 (safe Rust bindings), lean4-rs (high-level wrapper) \\
+\bottomrule
+\end{tabular}
+\caption{Key references for the Angriffskrieg CTM prover project.}
+\end{table}
+
+\subsection{CTM Reference Implementation}
+
+\begin{verbatim}
+# Sakana AI reference (Python/PyTorch)
+git clone https://github.com/SakanaAI/continuous-thought-machines
+# Key files:
+#   models/ctm.py        -- Main CTM implementation
+#   models/modules.py    -- NLMs, Synapse UNET
+#   models/utils.py      -- Synchronization computation
+# Paper: https://arxiv.org/abs/2505.05522
+# Blog: https://sakana.ai/ctm/
+# Interactive: https://pub.sakana.ai/ctm
+\end{verbatim}
+
+\subsection{Recommended Project Structure}
+
+\begin{verbatim}
+project_root/
+├── CMakeLists.txt              # Top-level C++ build
+├── python/
+│   ├── ctm_prototype/          # CTM paper reproduction
+│   ├── orchestrate.py          # Training orchestration + reward scoring
+│   └── data_prepare.py         # Dataset preparation
+├── cpp/
+│   ├── ctm/                    # CTM-specific GGML kernels
+│   │   ├── nlm_kernel.cu       # NLM forward/backward (CUDA)
+│   │   ├── sync_matrix.cu      # Synchronization matrix (CUDA)
+│   │   └── adaptive_stop.cpp   # Early stopping gate
+│   ├── training/               # CTM training loop
+│   ├── lean_ffi/               # Lean 4 C FFI wrapper
+│   └── losses/                 # Custom GGML loss implementations
+├── models/                     # CTM checkpoints
+└── data/                       # Proof training data
+\end{verbatim}
+
+\end{document}

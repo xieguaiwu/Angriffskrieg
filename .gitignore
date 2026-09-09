@@ -1,0 +1,13 @@
+# Archive repo: only exclude regenerable junk
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+cmake-build-*/
+.pi-subagents/
+.omo/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+.venv/
+.DS_Store

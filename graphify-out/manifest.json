@@ -1,0 +1,372 @@
+{
+  "cpp/ctm/include/ctm/config.h": {
+    "mtime": 1783408040.7740612,
+    "ast_hash": "b98372f470645fa1fffc9edec5792077",
+    "semantic_hash": ""
+  },
+  "cpp/ctm/include/ctm/cross_attn.h": {
+    "mtime": 1783408109.178267,
+    "ast_hash": "254b7306751dcba64a948b7bf3c5dc44",
+    "semantic_hash": ""
+  },
+  "cpp/ctm/include/ctm/ctm_core.h": {
+    "mtime": 1783408350.507491,
+    "ast_hash": "ee4369c1e48a414876f5c72145847206",
+    "semantic_hash": ""
+  },
+  "cpp/ctm/include/ctm/feature_encoder.h": {
+    "mtime": 1783408126.4567332,
+    "ast_hash": "02ddb4918d8ac7aafc7d67d24992509a",
+    "semantic_hash": ""
+  },
+  "cpp/ctm/include/ctm/loss.h": {
+    "mtime": 1783408143.648868,
+    "ast_hash": "b463f8f69aa7b81d77f0401a5385eb32",
+    "semantic_hash": ""
+  },
+  "cpp/ctm/include/ctm/nlm.h": {
+    "mtime": 1783355198.6071343,
+    "ast_hash": "eae2cfd949495d7244d7501b375f7673",
+    "semantic_hash": ""
+  },
+  "cpp/ctm/include/ctm/prover_model.h": {
+    "mtime": 1783408165.1964753,
+    "ast_hash": "dc3575395e41fef830109d07d3ad5d93",
+    "semantic_hash": ""
+  },
+  "cpp/ctm/include/ctm/synapse.h": {
+    "mtime": 1783408096.4620876,
+    "ast_hash": "caaa873ce600b473c52d4e4484087680",
+    "semantic_hash": ""
+  },
+  "cpp/ctm/include/ctm/sync_matrix.h": {
+    "mtime": 1783408089.6574447,
+    "ast_hash": "ee93b4f361e3427ca6e1ae070eba6211",
+    "semantic_hash": ""
+  },
+  "cpp/ctm/src/cross_attn.cpp": {
+    "mtime": 1783408364.2515988,
+    "ast_hash": "d51de447791a735f0d284a4be4b00227",
+    "semantic_hash": ""
+  },
+  "cpp/ctm/src/ctm_core.cpp": {
+    "mtime": 1783408084.8254068,
+    "ast_hash": "69bf82f156259b18f4f010996d56064e",
+    "semantic_hash": ""
+  },
+  "cpp/ctm/src/feature_encoder.cpp": {
+    "mtime": 1783409284.3850563,
+    "ast_hash": "26d5fc5be4888f0c24606106a5a34a93",
+    "semantic_hash": ""
+  },
+  "cpp/ctm/src/loss.cpp": {
+    "mtime": 1783408155.5380318,
+    "ast_hash": "2f71c4ca22db495a48aa5faf51f7bafa",
+    "semantic_hash": ""
+  },
+  "cpp/ctm/src/nlm.cpp": {
+    "mtime": 1783408049.427129,
+    "ast_hash": "c7f06943acfa3ed97c36ee707b5e3594",
+    "semantic_hash": ""
+  },
+  "cpp/ctm/src/prover_model.cpp": {
+    "mtime": 1783408183.4070332,
+    "ast_hash": "323fea267a0412230f1c858eee078f16",
+    "semantic_hash": ""
+  },
+  "cpp/ctm/src/synapse.cpp": {
+    "mtime": 1783408101.5049536,
+    "ast_hash": "2b372b73f2084f7ec8b834ec45a7054f",
+    "semantic_hash": ""
+  },
+  "cpp/ctm/src/sync_matrix.cpp": {
+    "mtime": 1783408052.7991555,
+    "ast_hash": "b7e94ceb2d0378f3706cd66271bf324b",
+    "semantic_hash": ""
+  },
+  "cpp/ctm/tests/test_nlm.cpp": {
+    "mtime": 1783408196.635284,
+    "ast_hash": "bf77ac79bdc26cf7a2a78bad67705e7c",
+    "semantic_hash": ""
+  },
+  "cpp/ctm/tests/test_prover.cpp": {
+    "mtime": 1783409054.5594442,
+    "ast_hash": "2ef8893c400913f65eb0844a16e74a6e",
+    "semantic_hash": ""
+  },
+  "data/__init__.py": {
+    "mtime": 1783840370.1138308,
+    "ast_hash": "eb0433905d0abf3b89857cf91ac125e5",
+    "semantic_hash": ""
+  },
+  "data/dataset.py": {
+    "mtime": 1783356775.4594204,
+    "ast_hash": "bca7168f1431eb4d1c73baa295c3cba2",
+    "semantic_hash": ""
+  },
+  "data/leandojo_loader.py": {
+    "mtime": 1783840398.6080348,
+    "ast_hash": "3db1b68607db6c9eab976a21627c2c20",
+    "semantic_hash": ""
+  },
+  "data/minif2f_loader.py": {
+    "mtime": 1783408104.2595592,
+    "ast_hash": "97678873953507491d378bf577637a42",
+    "semantic_hash": ""
+  },
+  "data/synthetic_proofs.py": {
+    "mtime": 1783356770.7863798,
+    "ast_hash": "02f5d402e0785f9c22c1fc4e6d2b7e70",
+    "semantic_hash": ""
+  },
+  "data/tokenizer.py": {
+    "mtime": 1783747683.66852,
+    "ast_hash": "2b59a4b35792f89dab229f18f34c3e79",
+    "semantic_hash": ""
+  },
+  "pyproject.toml": {
+    "mtime": 1783356741.0951223,
+    "ast_hash": "963e482cfe4815332486cdc682c21931",
+    "semantic_hash": ""
+  },
+  "python/ctm/__init__.py": {
+    "mtime": 1783420565.129856,
+    "ast_hash": "4a1d7220507207c4dc31f72891789681",
+    "semantic_hash": ""
+  },
+  "python/ctm/config.py": {
+    "mtime": 1783355012.3585408,
+    "ast_hash": "627c638b0ade22de53319116a1f428a4",
+    "semantic_hash": ""
+  },
+  "python/ctm/core_loop.py": {
+    "mtime": 1783355333.233606,
+    "ast_hash": "63c64803c6b1687472a7bb6ceccd79d2",
+    "semantic_hash": ""
+  },
+  "python/ctm/cross_attn.py": {
+    "mtime": 1783408312.5791934,
+    "ast_hash": "248106c85f1e5606bfffad309d60b6f7",
+    "semantic_hash": ""
+  },
+  "python/ctm/feature_encoder.py": {
+    "mtime": 1783408299.639092,
+    "ast_hash": "a8c854cc182e76d20a23384c5a94a55f",
+    "semantic_hash": ""
+  },
+  "python/ctm/loss.py": {
+    "mtime": 1783872618.7028632,
+    "ast_hash": "1365a6ebb9060f477c148c0f92a078d3",
+    "semantic_hash": ""
+  },
+  "python/ctm/nlm.py": {
+    "mtime": 1783355292.606215,
+    "ast_hash": "54b2c353b25bba21cb00eeb1342a3ce8",
+    "semantic_hash": ""
+  },
+  "python/ctm/prover_model.py": {
+    "mtime": 1783356780.4034631,
+    "ast_hash": "6e5410578bad171676f054cdf77583a4",
+    "semantic_hash": ""
+  },
+  "python/ctm/synapse.py": {
+    "mtime": 1783355070.1661196,
+    "ast_hash": "6a33888818c6b37842431bd12bfd149e",
+    "semantic_hash": ""
+  },
+  "python/ctm/sync_matrix.py": {
+    "mtime": 1783356764.9953296,
+    "ast_hash": "6df8a9421edbe18bcbe0fcb743dc2a91",
+    "semantic_hash": ""
+  },
+  "python/ctm/v2_config.py": {
+    "mtime": 1783420434.7909415,
+    "ast_hash": "fe99a19ee37a4c73ea19f8d05ec7cf87",
+    "semantic_hash": ""
+  },
+  "python/ctm/v2_core_loop.py": {
+    "mtime": 1783420492.9803498,
+    "ast_hash": "d219d5eb4318d3d8b8b1ede1ad2494d5",
+    "semantic_hash": ""
+  },
+  "python/ctm/v2_feature_encoder.py": {
+    "mtime": 1783420463.3271418,
+    "ast_hash": "ca0055d9c4d0bae8e425725b195d4b6f",
+    "semantic_hash": ""
+  },
+  "python/ctm/v2_prover_model.py": {
+    "mtime": 1783420509.7557728,
+    "ast_hash": "79b07b4fd63fdcda0c7974662a45251b",
+    "semantic_hash": ""
+  },
+  "scripts/pre_tokenize_leandojo.py": {
+    "mtime": 1783840593.0924296,
+    "ast_hash": "7755f9ed79212f8001dfe83f80f59e4e",
+    "semantic_hash": ""
+  },
+  "scripts/prep_goedel.py": {
+    "mtime": 1783861349.9357324,
+    "ast_hash": "99df5c656ea4908fc1305c12d829578a",
+    "semantic_hash": ""
+  },
+  "scripts/prep_goedel_full.py": {
+    "mtime": 1783865569.4341972,
+    "ast_hash": "b5c12a8cea43f61360d1eee74269ec94",
+    "semantic_hash": ""
+  },
+  "scripts/train.py": {
+    "mtime": 1783838315.7263741,
+    "ast_hash": "4edfefa2e055e2d43981b3d414a39c96",
+    "semantic_hash": ""
+  },
+  "scripts/train_goedel.py": {
+    "mtime": 1783870728.7002938,
+    "ast_hash": "098a114c3a352296c747800740615829",
+    "semantic_hash": ""
+  },
+  "scripts/train_leandojo.py": {
+    "mtime": 1783840354.740721,
+    "ast_hash": "ad7f8c909a73b7ade4617e308f384107",
+    "semantic_hash": ""
+  },
+  "scripts/train_remote.sh": {
+    "mtime": 1783865083.41048,
+    "ast_hash": "1bed77ed6fca3338ef0b08a342d11551",
+    "semantic_hash": ""
+  },
+  "scripts/train_v2.py": {
+    "mtime": 1783838330.9284797,
+    "ast_hash": "3bc236c83a0cfc8d3e3df958b82c1f48",
+    "semantic_hash": ""
+  },
+  "tests/__init__.py": {
+    "mtime": 1783354615.592232,
+    "ast_hash": "ddc59cb9fda54fa063a37e56838d4efe",
+    "semantic_hash": ""
+  },
+  "tests/test_ctm_core.py": {
+    "mtime": 1783865098.1815884,
+    "ast_hash": "f7bb0196983fe43f46936cfce4d89cac",
+    "semantic_hash": ""
+  },
+  "tests/test_dataset.py": {
+    "mtime": 1783840647.0238187,
+    "ast_hash": "0e8ce46b31842ec20223ca17040ca104",
+    "semantic_hash": ""
+  },
+  "CMakeLists.txt": {
+    "mtime": 1783356713.3078814,
+    "ast_hash": "1004b52d6f53b4b64e1f37ea3461b336",
+    "semantic_hash": ""
+  },
+  "CONTEXT_FOR_NEXT_AGENT.md": {
+    "mtime": 1785142021.4104807,
+    "ast_hash": "6df292e1c87bc0649f001ebaec616734",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1783854010.1055846,
+    "ast_hash": "33abab363b80ce161694d92bf155669c",
+    "semantic_hash": ""
+  },
+  "backup_20260724/CONTEXT_FOR_NEXT_AGENT.md": {
+    "mtime": 1784829736.0,
+    "ast_hash": "8bd8a3ca9f24bb55430dd6e0391366cb",
+    "semantic_hash": ""
+  },
+  "backup_20260724/D512_TRAINING_RESULTS.md": {
+    "mtime": 1785141895.6425436,
+    "ast_hash": "fd20e4cf080734bbbc2f319bba212e1f",
+    "semantic_hash": ""
+  },
+  "backup_20260724/FALSIFICATION_SUMMARY.md": {
+    "mtime": 1784829789.0,
+    "ast_hash": "be682162a676a20cc5e532e097da9af9",
+    "semantic_hash": ""
+  },
+  "backup_20260724/README_FOR_NEXT_AGENT.md": {
+    "mtime": 1785142014.8034315,
+    "ast_hash": "6df292e1c87bc0649f001ebaec616734",
+    "semantic_hash": ""
+  },
+  "configs/default.yaml": {
+    "mtime": 1783492637.8324468,
+    "ast_hash": "8da85d5ccc87cc8fbe287ae8d1acadf0",
+    "semantic_hash": ""
+  },
+  "configs/default_v1_continue.yaml": {
+    "mtime": 1783420604.119841,
+    "ast_hash": "d62873524670fc99badab22b39232d93",
+    "semantic_hash": ""
+  },
+  "configs/v2_default.yaml": {
+    "mtime": 1784814691.1756153,
+    "ast_hash": "2bc4e936f2403f73cd9cb72ebdcb6b12",
+    "semantic_hash": ""
+  },
+  "cpp/ctm/CMakeLists.txt": {
+    "mtime": 1783419443.1788101,
+    "ast_hash": "922b099513b32a25a0d9a3dffca3fbda",
+    "semantic_hash": ""
+  },
+  "docs/ARCHITECTURE.md": {
+    "mtime": 1783839981.9930527,
+    "ast_hash": "b1f642c728d11c77d59d770fe6ca47e6",
+    "semantic_hash": ""
+  },
+  "docs/CONTEXT_FOR_NEXT_AGENT.md": {
+    "mtime": 1784804603.1972933,
+    "ast_hash": "1fb342f5ffc880c23ca753402ffb4cc2",
+    "semantic_hash": ""
+  },
+  "docs/HANDOVER.md": {
+    "mtime": 1783865133.6468484,
+    "ast_hash": "1451609e753bdc481fa6f082e6b5c1f7",
+    "semantic_hash": ""
+  },
+  "docs/MINIF2F_NOTES.md": {
+    "mtime": 1783407895.841264,
+    "ast_hash": "e1244061092f301ca32aa25fc6c1f9ea",
+    "semantic_hash": ""
+  },
+  "docs/RECURRENT_TRANSFORMER_NOTES.md": {
+    "mtime": 1783420555.7010787,
+    "ast_hash": "8acc981993731a3af0d5756744e32220",
+    "semantic_hash": ""
+  },
+  "docs/REUSE_CATALOG.md": {
+    "mtime": 1783354400.9291635,
+    "ast_hash": "09174eeab2e3d334d58e9581cbff67bf",
+    "semantic_hash": ""
+  },
+  "docs/REVIEW_R1.md": {
+    "mtime": 1783356177.0632527,
+    "ast_hash": "cb6acbb02381e80d1dc01d9252f34d2e",
+    "semantic_hash": ""
+  },
+  "docs/REVIEW_R2.md": {
+    "mtime": 1783863699.38274,
+    "ast_hash": "497351ee5b83a3d5e3ac59497fba699a",
+    "semantic_hash": ""
+  },
+  "docs/VALIDATION_R1.md": {
+    "mtime": 1783356592.559834,
+    "ast_hash": "b7b29659fe40289d1bf138030ac676f9",
+    "semantic_hash": ""
+  },
+  "project_context.md": {
+    "mtime": 1779170760.6939895,
+    "ast_hash": "d1e899b6b1139bfca2e2a4553247e1e5",
+    "semantic_hash": ""
+  },
+  "docs/REFERENCE_NOTES.md": {
+    "mtime": 1783354535.3253362,
+    "ast_hash": "8a119d9c07653eb920d5bf268d1f2c53",
+    "semantic_hash": ""
+  },
+  "prover_guide.pdf": {
+    "mtime": 1779170681.271632,
+    "ast_hash": "1d974e03b90d378f2bb1f44640721092",
+    "semantic_hash": ""
+  }
+}

@@ -1,0 +1,75 @@
+# CTM Prover for Lean 4 Theorem Proving — Default Configuration
+
+model:
+  # --- CTM Architecture ---
+  D: 256                # number of neurons (population size)
+  d_hidden: 64          # NLM hidden dimension
+  M: 8                  # history window (number of past states)
+  T_max: 64             # maximum ticks per proof attempt
+  D_out: 64             # output synchronization neuron pairs
+  D_action: 32          # action query neuron pairs
+
+  # --- NLM ---
+  nlm_type: "deep"      # "deep" | "shallow"
+  nlm_dropout: 0.0
+
+  # --- Synapse ---
+  synapse_depth: 1      # 1 = MLP, >1 = UNET-style
+  d_input: 128          # cross-attention output dimension
+
+  # --- Attention ---
+  n_heads: 4            # cross-attention heads
+  d_attn: 128           # attention dimension
+  attn_dropout: 0.1
+
+  # --- Feature Encoder ---
+  d_model: 128          # token embedding dimension
+  vocab_size: 500       # built-in vocab; use 8192 for BPE
+  max_seq_len: 512      # maximum theorem token length
+  encoder_layers: 2     # transformer encoder layers
+
+  # --- Synch Matrix ---
+  sync_decay_init: 0.9  # initial synchronization decay factor
+  sync_strategy: "random_pairing"  # "random_pairing" | "first_last" | "random"
+
+  # --- Adaptive Stop ---
+  use_adaptive_stop: true
+  conf_threshold: 0.9
+
+  # --- Training (model defaults; overridden by training section) ---
+  lr: 0.0001
+  batch_size: 8
+  weight_decay: 0.00001
+  grad_clip: 1.0
+
+tokenizer:
+  max_seq_len: 512       # maximum token sequence length
+
+training:
+  lr: 0.0001             # learning rate
+  batch_size: 8          # batch size
+  n_epochs: 100          # number of epochs
+  weight_decay: 0.00001  # weight decay
+  grad_clip: 1.0         # gradient clipping
+  num_synthetic: 500     # number of synthetic samples
+  data_source: "synthetic"  # "synthetic" | "minif2f"
+
+minif2f:
+  source: "cat-searcher/minif2f-lean4"
+  mode: "with_header"   # "theorem_only" | "with_header" | "with_informal"
+  cache_dir: null        # HF cache directory (null = default)
+
+loss:
+  lambda_conf: 1.0      # weight for confidence head BCE
+  ce_weight: 1.0        # cross-entropy weight
+  ignore_index: -100    # ignore index for padding
+
+paths:
+  data_dir: "data/"                    # raw and processed data
+  checkpoint_dir: "checkpoints/"       # model checkpoints
+  log_dir: "logs/"                     # training logs
+  lean_home: null                      # Lean 4 installation path (null = auto-detect)
+
+server:
+  host: ""    # remote training server host
+  port: 22    # remote training server SSH port

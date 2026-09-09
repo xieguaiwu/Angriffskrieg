@@ -1,0 +1,1 @@
+{"epoch": 0, "train_loss": 5.494794, "train_main_loss": 5.377663, "train_conf_loss": 1.171307, "val_loss": 0.696293, "val_main_loss": 0.000129, "val_conf_loss": 6.961642, "lr": 5e-05, "timestamp": "2026-07-07T15:15:48"}

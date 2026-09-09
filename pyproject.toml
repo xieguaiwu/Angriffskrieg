@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "angriffskrieg-ctm-prover"
+version = "0.1.0"
+description = "CTM Prover for Lean 4 Theorem Proving"
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.0",
+    "numpy",
+    "pyyaml",
+]
+
+[tool.setuptools.packages.find]
+where = ["python"]
+include = ["ctm*"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+lean = []  # Lean 4 formal verification — requires lean4 installation
+
+[tool.pyright]
+include = ["python", "data", "tests"]
+pythonVersion = "3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-v --tb=short"

@@ -1,0 +1,75 @@
+# CTM Prover V1 — Continued training configuration
+#
+# Extended training from best_model.pt checkpoint:
+#   - 200 epochs (was 50)
+#   - Batch size 16 (same)
+#   - vocab_size 1000 (was 500, expanded embedding)
+#   - num_synthetic 2000 (was 500, more data)
+#   - LR 1e-4 with cosine annealing (same)
+#
+# This config resumes from the best_model.pt checkpoint and uses
+# the same V1 architecture with expanded vocabulary and dataset.
+
+model:
+  # --- CTM Architecture ---
+  D: 256
+  d_hidden: 64
+  M: 8
+  T_max: 64
+  D_out: 64
+  D_action: 32
+
+  # --- NLM ---
+  nlm_type: "deep"
+  nlm_dropout: 0.0
+
+  # --- Synapse ---
+  synapse_depth: 1
+  d_input: 128
+
+  # --- Attention ---
+  n_heads: 4
+  d_attn: 128
+  attn_dropout: 0.1
+
+  # --- Feature Encoder ---
+  d_model: 128
+  vocab_size: 1000            # expanded vocab (was 500)
+  max_seq_len: 512
+  encoder_layers: 2
+
+  # --- Synch Matrix ---
+  sync_decay_init: 0.9
+  sync_strategy: "random_pairing"
+
+  # --- Adaptive Stop ---
+  use_adaptive_stop: true
+  conf_threshold: 0.9
+
+  # --- Training (runtime overrides) ---
+  lr: 0.0001
+  batch_size: 16
+  weight_decay: 0.00001
+  grad_clip: 1.0
+
+tokenizer:
+  max_seq_len: 512
+
+training:
+  lr: 0.0001
+  batch_size: 16
+  n_epochs: 200              # extended from 50
+  weight_decay: 0.00001
+  grad_clip: 1.0
+  num_synthetic: 2000         # larger dataset (was 500)
+  data_source: "synthetic"
+
+paths:
+  data_dir: "data/"
+  checkpoint_dir: "checkpoints/"
+  log_dir: "logs/"
+  lean_home: null
+
+server:
+  host: ""
+  port: 22
